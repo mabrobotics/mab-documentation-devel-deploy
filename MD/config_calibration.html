@@ -638,7 +638,7 @@ used in. This section will cover the parameters that are used in config files.</
 <tbody>
 <tr class="row-even"><td><p>output encoder</p></td>
 <td><p>enum</p></td>
-<td><p>ME_AS_CENTER, ME_AS_OFFAXIS, MB053SFA17BENT00, CM_OFFAXIS</p></td>
+<td><p>NONE, ME_AS_CENTER, ME_AS_OFFAXIS, RLS_17B_RS422, CM_OFFAXIS, M24B_CENTER, M24B_OFFAXIS, ONBOARD, RLS_17B_SPI, RLS_ORBIS_RS422, CE300</p></td>
 <td><p>no</p></td>
 </tr>
 <tr class="row-odd"><td><p>output encoder default baud</p></td>
@@ -648,7 +648,7 @@ used in. This section will cover the parameters that are used in config files.</
 </tr>
 <tr class="row-even"><td><p>output encoder mode</p></td>
 <td><p>enum</p></td>
-<td><p>STARTUP, MOTION, REPORT, CALIBRATED_REPORT</p></td>
+<td><p>NONE, STARTUP, MOTION, REPORT, CALIBRATED_REPORT, DUAL</p></td>
 <td><p>no</p></td>
 </tr>
 <tr class="row-odd"><td><p>output encoder calibration mode</p></td>
@@ -656,9 +656,21 @@ used in. This section will cover the parameters that are used in config files.</
 <td><p>FULL, DIRONLY</p></td>
 <td><p>no</p></td>
 </tr>
+<tr class="row-even"><td><p>dual encoder main teeth</p></td>
+<td><p>unsigned</p></td>
+<td><p>teeth on the main encoder gear, DUAL mode only (firmware v3.0.3+). 0 or missing keeps the drive value</p></td>
+<td><p>no</p></td>
+</tr>
+<tr class="row-odd"><td><p>dual encoder aux teeth</p></td>
+<td><p>unsigned</p></td>
+<td><p>teeth on the aux encoder gear, DUAL mode only (firmware v3.0.3+). 0 or missing keeps the drive value</p></td>
+<td><p>no</p></td>
+</tr>
 </tbody>
 </table>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">MB053SFA17BENT00</span></code> is a deprecated name of <code class="docutils literal notranslate"><span class="pre">RLS_17B_RS422</span></code> and is still accepted. See
+<a class="reference internal" href="encoders.html#dual-encoders"><span class="std std-ref">Drives with DUAL encoders</span></a> for the teeth count rules.</p>
 </section>
 <section id="position-pid-section">
 <h3>[position PID] section<a class="headerlink" href="#position-pid-section" title="Link to this heading">#</a></h3>
@@ -972,9 +984,16 @@ encoder placement and external magnetic disturbances.</p>
 <section id="motor-resistance-and-inductance">
 <h3>Motor resistance and inductance<a class="headerlink" href="#motor-resistance-and-inductance" title="Link to this heading">#</a></h3>
 <p>Motor parameters - resistance and inductance are measured in order to calculate the correct current
-PI controller gains to achieve a certain torque bandwidth (please see the section below). The
-parameters are measured in the DQ reference frame meaning the resultant resistance and inductance
-values have to be transformed from either line-to-line quantities or phase quantities.</p>
+PI controller gains to achieve a certain torque bandwidth (please see the section below). Both are
+per-phase values. Resistance is measured from the current change between two DC voltage levels.
+Inductance is measured by applying sine waves at two frequencies and comparing the motor impedance.</p>
+<p>If you set resistance or inductance by hand, use per-phase values. A value of 0 means it is measured
+during calibration.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>From firmware v3.0.3 resistance and inductance are measured per phase. Values measured by older
+firmware are not directly comparable. Recalibrate the motor after updating to get consistent values.</p>
+</div>
 </section>
 <section id="torque-bandwidth">
 <h3>Torque bandwidth<a class="headerlink" href="#torque-bandwidth" title="Link to this heading">#</a></h3>
@@ -1005,6 +1024,8 @@ the <code class="docutils literal notranslate"><span class="pre">output</span> <
 section. This way the calibration will end on the first stage - checking the correct direction of
 rotation, so only 1/4 of a full rotation is needed. Please note that this is not possible using
 off-axis encoder - it requires a full calibration routine.</p>
+<p>In FULL mode center-mounted output encoders are measured while rotating in both directions (from
+firmware v3.0.3), off-axis encoders in one direction only.</p>
 <figure class="align-center">
 <img alt="../_images/output_calibration_requirements.png" class="no-scaled-link" src="../_images/output_calibration_requirements.png" />
 </figure>
@@ -1014,7 +1035,7 @@ command in order to make sure the setup reports no errors:</p>
 <figure class="align-default" id="id3">
 <img alt="../_images/mdtool_setup_info_allok.png" src="../_images/mdtool_setup_info_allok.png" />
 <figcaption>
-<p><span class="caption-number">Fig. 21 </span><span class="caption-text">:alt: candle
+<p><span class="caption-number">Fig. 28 </span><span class="caption-text">:alt: candle
 :class: bg-primary mb-1
 :align: center
 :class: no-scaled-link</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
