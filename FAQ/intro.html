@@ -498,6 +498,7 @@ document.write(`
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-and-encoders">Calibration and encoders</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-calibration-and-should-i-run-it">What is calibration and should I run it?</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-failed">Calibration failed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#motor-terminals-not-soldered-properly">Motor terminals not soldered properly</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#warning-low-accuracy-on-main-encoder"><code class="docutils literal notranslate"><span class="pre">WARNING_LOW_ACCURACY</span></code> on main encoder</a></li>
@@ -584,11 +585,17 @@ FORMAT NOTE (humans + agents):
 <tr class="row-odd"><td><p>CAN ID / datarate not saved after power cycle</p></td>
 <td><p><a class="reference internal" href="#faq-can-not-persistent"><span class="std std-ref">CAN ID / datarate / watchdog not saved after power cycle</span></a></p></td>
 </tr>
-<tr class="row-even"><td><p>Calibration fails / pole pair detection failed</p></td>
+<tr class="row-even"><td><p>Should I calibrate my actuator?</p></td>
+<td><p><a class="reference internal" href="#faq-what-is-calibration"><span class="std std-ref">What is calibration and should I run it?</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Calibration fails / pole pair detection failed</p></td>
 <td><p><a class="reference internal" href="#faq-calibration-failed"><span class="std std-ref">Calibration failed</span></a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WARNING_LOW_ACCURACY</span></code> on main encoder</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WARNING_LOW_ACCURACY</span></code> on main encoder</p></td>
 <td><p><a class="reference internal" href="#faq-low-accuracy"><span class="std std-ref">WARNING_LOW_ACCURACY on main encoder</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Slow torque response / change torque bandwidth</p></td>
+<td><p><a class="reference internal" href="#faq-torque-bandwidth"><span class="std std-ref">Too-low torque bandwidth</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">WARNING_LOW_ACCURACY</span></code> on output encoder (DUAL mode)</p></td>
 <td><p><a class="reference internal" href="#faq-dual-low-accuracy"><span class="std std-ref">WARNING_LOW_ACCURACY on output encoder in DUAL mode</span></a></p></td>
@@ -880,6 +887,22 @@ parameters use different units - convert config values (<a class="reference inte
 <hr class="docutils" />
 <section id="calibration-and-encoders">
 <h2>Calibration and encoders<a class="headerlink" href="#calibration-and-encoders" title="Link to this heading">#</a></h2>
+<section id="what-is-calibration-and-should-i-run-it">
+<span id="faq-what-is-calibration"></span><h3>What is calibration and should I run it?<a class="headerlink" href="#what-is-calibration-and-should-i-run-it" title="Link to this heading">#</a></h3>
+<p>Calibration measures the motor-driver assembly and saves the results in the drive: pole pairs,
+encoder eccentricity, phase resistance and inductance, and the current controller gains for the
+configured torque bandwidth. Output encoder calibration (<code class="docutils literal notranslate"><span class="pre">-e</span> <span class="pre">aux</span></code>) is a separate routine.</p>
+<ul class="simple">
+<li><p><strong>MAB actuators: no.</strong> They come factory-calibrated. Do not recalibrate unless MAB Robotics
+technical support advises you to.</p></li>
+<li><p><strong>Custom actuator: yes, once</strong> - when the MD is first mounted on the motor, or after anything in the
+motor-driver assembly changes (motor, magnet, encoder, driver).</p></li>
+<li><p>Calibration under wrong conditions (loaded or blocked shaft, wrong config, bad phase connections)
+can permanently damage the driver. Run it with the shaft free to rotate and no load.</p></li>
+<li><p>Only changing the torque bandwidth? No calibration needed - see <a class="reference internal" href="#faq-torque-bandwidth"><span class="std std-ref">Too-low torque bandwidth</span></a>.</p></li>
+</ul>
+<p>See <a class="reference internal" href="../MD/config_calibration.html#calibration"><span class="std std-ref">Calibration</span></a>.</p>
+</section>
 <section id="calibration-failed">
 <span id="faq-calibration-failed"></span><h3>Calibration failed<a class="headerlink" href="#calibration-failed" title="Link to this heading">#</a></h3>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -1049,7 +1072,15 @@ watchdog - <strong>not recommended</strong>, drive keeps executing last command 
 </section>
 <section id="too-low-torque-bandwidth">
 <span id="faq-torque-bandwidth"></span><h3>Too-low torque bandwidth<a class="headerlink" href="#too-low-torque-bandwidth" title="Link to this heading">#</a></h3>
-<p>Low torque bandwidth → slow current loop → poor behavior in dynamic scenarios (impacts). Increase bandwidth in .cfg or register, then recalibrate. Trade-off: higher bandwidth = more audible hiss.</p>
+<p>Low torque bandwidth → slow current loop → poor behavior in dynamic scenarios (impacts).
+Trade-off: higher bandwidth = more audible hiss. Start at 1 kHz for dynamic applications.</p>
+<p>No full recalibration needed (do not recalibrate MAB actuators):</p>
+<ol class="arabic simple">
+<li><p>Write <code class="docutils literal notranslate"><span class="pre">motorTorqueBandwidth</span></code> (<code class="docutils literal notranslate"><span class="pre">0x018</span></code>).</p></li>
+<li><p>Write <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">runCalibratePiGains</span></code> (<code class="docutils literal notranslate"><span class="pre">0x085</span></code>) - new current PI gains are applied, <strong>not saved</strong>.</p></li>
+<li><p>Test. Write <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">runSaveCmd</span></code> (<code class="docutils literal notranslate"><span class="pre">0x080</span></code>) to keep them after power cycle.</p></li>
+</ol>
+<p>CANopen: step 2 is 0x2023:6. See <a class="reference internal" href="../MD/config_calibration.html#torque-bandwidth-change"><span class="std std-ref">Changing the torque bandwidth</span></a>.</p>
 </section>
 <section id="what-update-rate-can-i-achieve">
 <span id="faq-update-rate"></span><h3>What update rate can I achieve?<a class="headerlink" href="#what-update-rate-can-i-achieve" title="Link to this heading">#</a></h3>
@@ -1344,6 +1375,7 @@ support.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-and-encoders">Calibration and encoders</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-is-calibration-and-should-i-run-it">What is calibration and should I run it?</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-failed">Calibration failed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#motor-terminals-not-soldered-properly">Motor terminals not soldered properly</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#warning-low-accuracy-on-main-encoder"><code class="docutils literal notranslate"><span class="pre">WARNING_LOW_ACCURACY</span></code> on main encoder</a></li>
